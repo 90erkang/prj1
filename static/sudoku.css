@@ -1,0 +1,185 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f0f2f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+    height: 100vh;
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 5px;
+}
+
+.controls {
+    margin: 20px 0;
+    display: flex;
+    gap: 10px;
+}
+
+button {
+    padding: 10px 15px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+button.danger {
+    background-color: #f44336;
+}
+
+button.danger:hover {
+    background-color: #da190b;
+}
+
+.sudoku-board {
+    display: grid;
+    grid-template-columns: repeat(9, 45px);
+    grid-template-rows: repeat(9, 45px);
+    gap: 1px;
+    background-color: #333;
+    border: 3px solid #333;
+    border-radius: 4px;
+}
+
+.cell {
+    width: 45px;
+    height: 45px;
+    background-color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+/* 3x3 grids styling */
+.cell:nth-child(3n) {
+    border-right: 2px solid #333;
+}
+.cell:nth-child(9n) {
+    border-right: none;
+}
+.row:nth-child(3n) .cell {
+    border-bottom: 2px solid #333;
+}
+
+/* We'll use grid cells directly instead of rows */
+.cell.col-3, .cell.col-6 { border-right: 2px solid #333; }
+.cell.row-3, .cell.row-6 { border-bottom: 2px solid #333; }
+
+.cell.given {
+    background-color: #e0e0e0;
+    color: #1a1a1a;
+}
+
+.cell.selected {
+    background-color: #bbdefb;
+}
+
+.cell.error {
+    color: #f44336;
+    background-color: #ffebee;
+}
+
+.cell.correct {
+    color: #4CAF50;
+    font-weight: normal; /* User inputs not bold */
+}
+
+/* Numpad for mobile / manual input */
+.numpad {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(5, 50px);
+    gap: 10px;
+    justify-content: center;
+}
+
+.numpad button {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #fff;
+    color: #333;
+    border: 1px solid #ccc;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.numpad button:hover {
+    background-color: #f0f0f0;
+}
+
+.notes {
+    font-size: 10px;
+    color: #888;
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    align-items: center;
+    justify-items: center;
+}
+
+.mode-toggle {
+    margin-bottom: 15px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+.switch input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+input:checked + .slider {
+    background-color: #2196F3;
+}
+input:checked + .slider:before {
+    transform: translateX(26px);
+}

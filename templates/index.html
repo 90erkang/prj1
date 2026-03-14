@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>객체 탐지 데모 | Deep Learning API</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <style>
+        :root {
+            --bg: #0a0e1a;
+            --surface: #111827;
+            --surface2: #1a2137;
+            --accent: #4f9cf9;
+            --accent2: #7c3aed;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --border: #1e293b;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        header .logo {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        header h1 { font-size: 1.3rem; font-weight: 600; }
+        header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+        .badge {
+            margin-left: auto;
+            background: rgba(79,156,249,0.15);
+            border: 1px solid rgba(79,156,249,0.3);
+            color: var(--accent);
+            font-size: 0.72rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* ── Main Layout  ── */
+        main {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        /* ── Upload zone ── */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 10px;
+            padding: 32px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all .3s;
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .upload-zone:hover { border-color: var(--accent); background: rgba(79,156,249,.05); }
+        .upload-zone.dragging { border-color: var(--accent); background: rgba(79,156,249,.08); }
+        .upload-zone input[type="file"] {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer;
+        }
+        .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .upload-zone h3 { font-size: 0.95rem; margin-bottom: 6px; }
+        .upload-zone p { font-size: 0.8rem; color: var(--muted); }
+        .preview-img {
+            width: 100%; border-radius: 8px;
+            margin-top: 12px; display: none;
+            max-height: 200px; object-fit: cover;
+        }
+
+        /* ── Threshold slider ── */
+        .slider-group { margin-bottom: 24px; }
+        .slider-label {
+            display: flex; justify-content: space-between;
+            font-size: 0.85rem; margin-bottom: 10px;
+        }
+        .slider-label span { color: var(--accent); font-weight: 600; }
+        input[type="range"] {
+            width: 100%; -webkit-appearance: none; height: 6px;
+            border-radius: 3px;
+            background: linear-gradient(to right, var(--accent) 0%, var(--accent) 50%, var(--border) 50%);
+            outline: none; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px;
+            border-radius: 50%; background: var(--accent);
+            border: 3px solid var(--bg); cursor: pointer;
+        }
+
+        /* ── Submit button ── */
+        .btn-detect {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border: none; border-radius: 10px;
+            color: #fff; font-size: 1rem; font-weight: 600;
+            cursor: pointer; transition: opacity .2s, transform .1s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-detect:hover { opacity: .9; }
+        .btn-detect:active { transform: scale(.98); }
+        .btn-detect:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* ── Loading spinner ── */
+        .spinner {
+            display: none; width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,.3);
+            border-top-color: #fff; border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Result panel ── */
+        .result-panel { display: flex; flex-direction: column; gap: 20px; }
+
+        .result-img-wrap {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+        }
+        .result-img-wrap img { width: 100%; display: block; }
+        .result-img-wrap .img-overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,.7));
+            padding: 16px;
+            font-size: 0.82rem; color: #fff;
+        }
+
+        /* ── Detection table ── */
+        .det-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px;
+        }
+        .det-badge {
+            background: rgba(79,156,249,.15);
+            border: 1px solid rgba(79,156,249,.3);
+            color: var(--accent); font-size: 0.78rem;
+            padding: 4px 12px; border-radius: 20px;
+        }
+
+        .det-list { display: flex; flex-direction: column; gap: 10px; }
+        .det-item {
+            display: flex; align-items: center; gap: 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px 16px;
+            transition: border-color .2s;
+        }
+        .det-item:hover { border-color: var(--accent); }
+        .det-rank {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+        }
+        .det-name { flex: 1; font-size: 0.9rem; text-transform: capitalize; }
+        .det-bar-wrap { width: 130px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+        .det-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            border-radius: 3px; transition: width .8s ease;
+        }
+        .det-pct { font-size: 0.85rem; font-weight: 600; color: var(--accent); min-width: 46px; text-align: right; }
+
+        /* ── Stats row ── */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+        }
+        .stat-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px;
+            text-align: center;
+        }
+        .stat-value { font-size: 1.6rem; font-weight: 700; color: var(--accent); }
+        .stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+        /* ── Empty / Error states ── */
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 60px 20px;
+            color: var(--muted); text-align: center;
+            background: var(--surface2);
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+        }
+        .empty-state .icon { font-size: 3.5rem; margin-bottom: 14px; opacity: .4; }
+        .error-box {
+            background: rgba(239,68,68,.1);
+            border: 1px solid rgba(239,68,68,.3);
+            border-radius: 10px; padding: 16px;
+            color: #fca5a5; font-size: 0.88rem;
+            display: flex; gap: 10px; align-items: flex-start;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 720px) {
+            main { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">🔍</div>
+    <div>
+        <h1>객체 탐지 데모</h1>
+        <p>SSDLite MobileNetV3 · COCO 91-class</p>
+    </div>
+    <span class="badge">Deep Learning API v1.0</span>
+</header>
+
+<main>
+    <!-- ────── 왼쪽: 업로드 폼 ────── -->
+    <aside>
+        <div class="card">
+            <div class="card-title">이미지 업로드</div>
+
+            <form method="post" enctype="multipart/form-data" id="detectForm">
+
+                <!-- 드래그앤드롭 업로드 존 -->
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" name="image" id="imageInput" accept="image/*" required/>
+                    <div class="upload-icon">🖼️</div>
+                    <h3>이미지를 선택하거나 드래그하세요</h3>
+                    <p>JPG, PNG, WEBP 지원</p>
+                    <img id="previewImg" class="preview-img" alt="미리보기"/>
+                </div>
+
+                <!-- 임계값 슬라이더 -->
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <label for="thresholdSlider">탐지 임계값 (Threshold)</label>
+                        <span id="thresholdVal">0.50</span>
+                    </div>
+                    <input type="range" id="thresholdSlider" name="threshold"
+                           min="0.1" max="0.95" step="0.05"
+                           value="{{ threshold if threshold else 0.5 }}"/>
+                </div>
+
+                <button type="submit" class="btn-detect" id="submitBtn">
+                    <span id="btnText">🔍 탐지 시작</span>
+                    <div class="spinner" id="spinner"></div>
+                </button>
+
+            </form>
+        </div>
+    </aside>
+
+    <!-- ────── 오른쪽: 결과 영역 ────── -->
+    <section class="result-panel">
+
+        <!-- 오류 메시지 -->
+        {% if error %}
+        <div class="error-box">
+            <span>⛔</span>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- 결과 이미지 -->
+        {% if result_image %}
+        <div class="result-img-wrap">
+            <img src="{{ result_image }}" alt="탐지 결과 이미지"/>
+            <div class="img-overlay">📸 탐지 결과 시각화</div>
+        </div>
+
+        <!-- 통계 카드 -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value">{{ detection_count }}</div>
+                <div class="stat-label">검출 객체 수</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ elapsed_ms }} ms</div>
+                <div class="stat-label">추론 시간</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ threshold }}</div>
+                <div class="stat-label">임계값</div>
+            </div>
+        </div>
+
+        <!-- 탐지 목록 -->
+        <div class="card">
+            <div class="det-header">
+                <div class="card-title" style="margin-bottom:0">탐지된 객체 목록</div>
+                <span class="det-badge">{{ detection_count }}개</span>
+            </div>
+            <div class="det-list">
+                {% for d in detections %}
+                <div class="det-item">
+                    <div class="det-rank">{{ loop.index }}</div>
+                    <span class="det-name">{{ d.class_name }}</span>
+                    <div class="det-bar-wrap">
+                        <div class="det-bar" style="width:{{ d.confidence }}%"></div>
+                    </div>
+                    <span class="det-pct">{{ d.confidence }}%</span>
+                </div>
+                {% else %}
+                <p style="color: var(--muted); font-size: 0.9rem; text-align: center; padding: 20px 0;">
+                    설정된 임계값({{ threshold }}) 이상의 객체가 없습니다. 임계값을 낮춰보세요.
+                </p>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% else %}
+        <!-- 비어있는 상태 -->
+        <div class="empty-state">
+            <div class="icon">🤖</div>
+            <h3 style="margin-bottom:8px;">결과가 여기에 표시됩니다</h3>
+            <p style="font-size:0.85rem;">왼쪽 폼에서 이미지를 업로드하고 탐지 버튼을 눌러주세요.</p>
+        </div>
+        {% endif %}
+
+    </section>
+</main>
+
+<script>
+    // ── 슬라이더 값 동기화 ──
+    const slider = document.getElementById('thresholdSlider');
+    const sliderVal = document.getElementById('thresholdVal');
+
+    function updateSlider() {
+        sliderVal.textContent = parseFloat(slider.value).toFixed(2);
+        const pct = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+        slider.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--border) ${pct}%)`;
+    }
+    slider.addEventListener('input', updateSlider);
+    updateSlider();
+
+    // ── 이미지 미리보기 ──
+    const imageInput = document.getElementById('imageInput');
+    const previewImg = document.getElementById('previewImg');
+
+    imageInput.addEventListener('change', () => {
+        const file = imageInput.files[0];
+        if (file) {
+            previewImg.src = URL.createObjectURL(file);
+            previewImg.style.display = 'block';
+        }
+    });
+
+    // ── 드래그앤드롭 ──
+    const uploadZone = document.getElementById('uploadZone');
+    uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
+    uploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragging');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            imageInput.files = dt.files;
+            previewImg.src = URL.createObjectURL(file);
+            previewImg.style.display = 'block';
+        }
+    });
+
+    // ── 폼 제출 중 로딩 상태 ──
+    document.getElementById('detectForm').addEventListener('submit', () => {
+        const btn  = document.getElementById('submitBtn');
+        const text = document.getElementById('btnText');
+        const spin = document.getElementById('spinner');
+        btn.disabled = true;
+        text.textContent = '분석 중...';
+        spin.style.display = 'block';
+    });
+
+    // ── 탐지 바 애니메이션 ──
+    document.querySelectorAll('.det-bar').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0';
+        requestAnimationFrame(() => { setTimeout(() => { bar.style.width = w; }, 100); });
+    });
+</script>
+
+</body>
+</html>
